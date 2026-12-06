@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>For you — R</title>
+  <!-- Editorial Serif & Clean Humanist Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --paper-tint: #F3EDE3;
+      --ink: #2C2621;
+      --ink-muted: #6E655D;
+      --accent: #9E4758;
+      --accent-hover: #863948;
+      --accent-ink: #FAF7F2;
+      --border-subtle: rgba(44, 38, 33, 0.16);
+      --shadow-soft: 0 10px 30px -12px rgba(44, 38, 33, 0.14);
+      --grain-opacity: 0.038;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #000000;
+        --paper-tint: #23201D;
+        --ink: #F3EDE4;
+        --ink-muted: #A69D93;
+        --accent: #C77484;
+        --accent-hover: #D48594;
+        --accent-ink: #1A1816;
+        --border-subtle: rgba(243, 237, 228, 0.16);
+        --shadow-soft: 0 12px 34px -10px rgba(0, 0, 0, 0.45);
+        --grain-opacity: 0.045;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #1A1816;
+      --paper-tint: #23201D;
+      --ink: #F3EDE4;
+      --ink-muted: #A69D93;
+      --accent: #C77484;
+      --accent-hover: #D48594;
+      --accent-ink: #1A1816;
+      --border-subtle: rgba(243, 237, 228, 0.16);
+      --shadow-soft: 0 12px 34px -10px rgba(0, 0, 0, 0.45);
+      --grain-opacity: 0.045;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Subtle organic paper texture overlay */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+      opacity: var(--grain-opacity);
+    }
+
+    main {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Editorial Trigger Button */
+    .trigger-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .trigger-wrap.gone {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .eyebrow {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+      margin: 0;
+    }
+
+    #go {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      min-height: 50px;
+      padding: 0 30px;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      transition: background-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+
+    #go:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    #go:active {
+      transform: translateY(1px);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 4px;
+    }
+
+    /* Botanical Stage */
+    #stage {
+      width: min(92vw, 440px);
+      display: none;
+      margin-bottom: 4px;
+    }
+
+    #stage.on {
+      display: block;
+    }
+
+    #stage svg {
+      width: 100%;
+      height: auto;
+      max-height: 64dvh;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Gentle, organic botanical animations (no cartoon bounce) */
+    .stem-draw {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 1;
+      animation: drawStem 1.35s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+    }
+
+    .unfurl {
+      transform-box: fill-box;
+      transform-origin: 50% 85%;
+      animation: gentleUnfurl 1.25s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .leaf-unfurl {
+      transform-box: fill-box;
+      transform-origin: 0% 50%;
+      animation: leafGrow 1.15s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .paper-rise {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: wrapRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    @keyframes drawStem {
+      from {
+        stroke-dashoffset: 1;
+        opacity: 0.2;
+      }
+      to {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+
+    @keyframes gentleUnfurl {
+      from {
+        transform: scale(0.76) translateY(8px);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes leafGrow {
+      from {
+        transform: scale(0.65) rotate(-8deg);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes wrapRise {
+      from {
+        transform: translateY(22px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* Handwritten-feel Editorial Sentiment */
+    #msg {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(2.35rem, 8.5vw, 3.25rem);
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      color: var(--ink);
+      margin: 8px 0 0;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1), transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Understated Replay Action */
+    #again {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--ink-muted);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+      min-height: 40px;
+      padding: 0 18px;
+      margin-top: 16px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 1.1s ease, color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    #again.show {
+      opacity: 1;
+    }
+
+    #again:hover {
+      color: var(--ink);
+      border-color: var(--ink-muted);
+      background-color: var(--paper-tint);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stem-draw, .unfurl, .leaf-unfurl, .paper-rise {
+        animation: none !important;
+      }
+      #msg, #again, .trigger-wrap, #go {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Tactile SVG Paper Grain Overlay -->
+  <svg class="paper-grain" aria-hidden="true">
+    <filter id="paperNoise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paperNoise)" />
+  </svg>
+
+  <main>
+    <div id="intro" class="trigger-wrap">
+      <p class="eyebrow">A small note, gathered for you</p>
+      <button id="go" type="button">Open your surprise</button>
+    </div>
+
+    <div id="stage">
+      <svg id="art" viewBox="0 0 420 540" role="img" aria-label="A hand-tied botanical bouquet of garden roses, ranunculus, chamomile blossoms, eucalyptus leaves, and waxflower sprigs wrapped in textured linen-kraft paper with a dusty rose silk ribbon"></svg>
+    </div>
+
+    <p id="msg" aria-live="polite">For you — R</p>
+    <button id="again" type="button" hidden>Replay</button>
+  </main>
+
+  <script>
+    (function () {
+      // Soft gouache & watercolor-inspired palette definitions
+      const DEFS = `
+        <defs>
+          <!-- Soft organic paper texture filter for kraft wrap -->
+          <filter id="kraftTexture" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" result="noise"/>
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.06 0" in="noise" result="coloredNoise"/>
+            <feComposite operator="in" in="coloredNoise" in2="SourceGraphic" result="composite"/>
+            <feBlend mode="multiply" in="SourceGraphic" in2="composite"/>
+          </filter>
+
+          <!-- Dusty Rose Garden Peony / Rose Gradients -->
+          <linearGradient id="roseOuter" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#E7B3B9"/>
+            <stop offset="55%" stop-color="#D18893"/>
+            <stop offset="100%" stop-color="#B56572"/>
+          </linearGradient>
+          <linearGradient id="roseMid" x1="0" y1="0.1" x2="0.8" y2="0.9">
+            <stop offset="0%" stop-color="#F1C9CD"/>
+            <stop offset="65%" stop-color="#DC96A0"/>
+            <stop offset="100%" stop-color="#BE6E7B"/>
+          </linearGradient>
+          <linearGradient id="roseCore" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#C97380"/>
+            <stop offset="100%" stop-color="#9A4956"/>
+          </linearGradient>
+
+          <!-- Muted Terracotta / Coral Ranunculus -->
+          <linearGradient id="coralOuter" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#F1BC9F"/>
+            <stop offset="60%" stop-color="#DF8E6E"/>
+            <stop offset="100%" stop-color="#C1694B"/>
+          </linearGradient>
+          <linearGradient id="coralInner" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F7D3BE"/>
+            <stop offset="70%" stop-color="#E59A7C"/>
+            <stop offset="100%" stop-color="#C66E50"/>
+          </linearGradient>
+
+          <!-- Warm Cream / Buttercup Ranunculus -->
+          <linearGradient id="creamOuter" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#FBF6EC"/>
+            <stop offset="60%" stop-color="#EFE2CA"/>
+            <stop offset="100%" stop-color="#DCC7A4"/>
+          </linearGradient>
+          <linearGradient id="creamInner" x1="0.1" y1="0.1" x2="0.9" y2="0.9">
+            <stop offset="0%" stop-color="#FFFDF8"/>
+            <stop offset="70%" stop-color="#EAD8B8"/>
+            <stop offset="100%" stop-color="#CFB58B"/>
+          </linearGradient>
+
+          <!-- Chamomile Petals & Center -->
+          <linearGradient id="chamomilePetal" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="75%" stop-color="#F4EFE6"/>
+            <stop offset="100%" stop-color="#E2D9C8"/>
+          </linearGradient>
+          <radialGradient id="chamomileCenter" cx="42%" cy="38%" r="60%">
+            <stop offset="0%" stop-color="#E8B954"/>
+            <stop offset="65%" stop-color="#C98E2B"/>
+            <stop offset="100%" stop-color="#9C6818"/>
+          </radialGradient>
+
+          <!-- Sage & Silver-Dollar Eucalyptus Foliage -->
+          <linearGradient id="sageLeaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#8FA68E"/>
+            <stop offset="55%" stop-color="#6B836B"/>
+            <stop offset="100%" stop-color="#4D634E"/>
+          </linearGradient>
+          <linearGradient id="oliveLeaf" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#9EB19A"/>
+            <stop offset="60%" stop-color="#768D74"/>
+            <stop offset="100%" stop-color="#536852"/>
+          </linearGradient>
+
+          <!-- Artisanal Kraft & Linen Wrap Paper -->
+          <linearGradient id="kraftBack" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#D7C7B2"/>
+            <stop offset="100%" stop-color="#B9A58C"/>
+          </linearGradient>
+          <linearGradient id="kraftLeft" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#E6D9C6"/>
+            <stop offset="65%" stop-color="#D2C0A8"/>
+            <stop offset="100%" stop-color="#BCA78D"/>
+          </linearGradient>
+          <linearGradient id="kraftRight" x1="0.9" y1="0" x2="0.1" y2="1">
+            <stop offset="0%" stop-color="#EFE5D6"/>
+            <stop offset="60%" stop-color="#DACAB4"/>
+            <stop offset="100%" stop-color="#C2AE95"/>
+          </linearGradient>
+
+          <!-- Silk Ribbon -->
+          <linearGradient id="silkRibbon" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#B86474"/>
+            <stop offset="50%" stop-color="#9E4758"/>
+            <stop offset="100%" stop-color="#7D3342"/>
+          </linearGradient>
+        </defs>
+      `;
+
+      // Hand-illustrated botanical flower archetypes with asymmetric ruffled petals & delicate line veining
+      const BLOOMS = {
+        // Lush, multi-layered garden rose / peony
+        gardenRose: () => `
+          <g stroke="#7A3B46" stroke-opacity="0.28" stroke-width="0.75" stroke-linejoin="round">
+            <!-- Outer ruffled guard petals -->
+            <path d="M-6 24 C-34 26, -48 4, -36 -18 C-26 -36, -6 -38, 8 -28 C-2 -14, -4 8, -6 24 Z" fill="url(#roseOuter)"/>
+            <path d="M4 26 C32 28, 48 8, 38 -16 C28 -36, 6 -40, -10 -28 C2 -14, 4 10, 4 26 Z" fill="url(#roseOuter)"/>
+            <path d="M-24 14 C-42 -2, -32 -34, -8 -42 C12 -48, 32 -32, 26 -10 C12 -18, -12 -14, -24 14 Z" fill="url(#roseOuter)"/>
+            <path d="M-28 8 C-26 30, 0 42, 22 32 C38 24, 40 4, 26 -8 C14 6, -12 10, -28 8 Z" fill="url(#roseMid)"/>
+
+            <!-- Mid cupped petals with organic wave -->
+            <path d="M-22 4 C-30 -16, -12 -32, 8 -28 C26 -24, 30 -4, 18 12 C6 4, -10 2, -22 4 Z" fill="url(#roseMid)"/>
+            <path d="M-18 -6 C-24 12, -8 26, 12 22 C26 18, 28 -2, 16 -14 C6 -4, -8 -4, -18 -6 Z" fill="url(#roseOuter)"/>
+            <path d="M-16 8 C-22 -8, -8 -22, 6 -20 C18 -18, 22 -4, 14 8 C4 14, -8 14, -16 8 Z" fill="url(#roseMid)"/>
+
+            <!-- Inner folded heart -->
+            <path d="M-11 2 C-15 -10, -4 -17, 6 -14 C15 -11, 16 1, 9 8 C2 12, -7 10, -11 2 Z" fill="url(#roseCore)"/>
+            <path d="M-6 -1 C-8 -8, 1 -11, 6 -7 C10 -3, 7 5, 1 6 C-4 6, -6 3, -6 -1 Z" fill="#F2CDD1"/>
+            <path d="M-3 -3 C0 -7, 5 -4, 3 1 C1 4, -4 2, -2 -2" fill="none" stroke="#6E2D38" stroke-opacity="0.45" stroke-width="0.9"/>
+
+            <!-- Delicate botanical veining -->
+            <path d="M-18 12 Q-26 2 -24 -10 M16 14 Q26 4 24 -8 M-4 -20 Q0 -30 4 -22" fill="none" stroke="#6E2D38" stroke-opacity="0.22" stroke-width="0.65"/>
+          </g>
+        `,
+
+        // Warm terracotta-coral ranunculus with layered papery petals
+        coralRanunculus: () => `
+          <g stroke="#873F28" stroke-opacity="0.26" stroke-width="0.7">
+            <path d="M-8 22 C-30 22, -38 2, -28 -16 C-18 -32, 4 -34, 16 -22 C4 -10, -2 6, -8 22 Z" fill="url(#coralOuter)"/>
+            <path d="M6 22 C28 22, 38 4, 28 -14 C18 -30, -4 -32, -16 -20 C-4 -8, 2 8, 6 22 Z" fill="url(#coralOuter)"/>
+            <path d="M-24 6 C-28 24, -4 34, 16 26 C30 20, 32 2, 20 -10 C8 2, -10 6, -24 6 Z" fill="url(#coralInner)"/>
+            <path d="M-18 -2 C-22 -18, -6 -26, 8 -22 C22 -18, 24 -2, 14 10 C4 4, -8 2, -18 -2 Z" fill="url(#coralOuter)"/>
+            <path d="M-14 4 C-16 16, 0 22, 12 16 C20 10, 20 -4, 10 -10 C2 -2, -6 2, -14 4 Z" fill="url(#coralInner)"/>
+            <path d="M-9 0 C-11 -10, 0 -15, 8 -11 C14 -7, 13 4, 6 8 C-1 11, -7 7, -9 0 Z" fill="#B85639"/>
+            <path d="M-4 -1 C-5 -6, 2 -8, 5 -4 C7 0, 4 5, 0 4 C-3 4, -4 1, -4 -1 Z" fill="#F8DEC9"/>
+          </g>
+        `,
+
+        // Soft cream & ivory ranunculus with subtle sepia-gold shading
+        creamRanunculus: () => `
+          <g stroke="#8C7554" stroke-opacity="0.28" stroke-width="0.7">
+            <path d="M-6 20 C-26 20, -34 2, -24 -14 C-15 -28, 4 -30, 14 -18 C4 -8, -2 6, -6 20 Z" fill="url(#creamOuter)"/>
+            <path d="M6 20 C26 20, 34 2, 24 -14 C15 -28, -4 -30, -14 -18 C-4 -8, 2 6, 6 20 Z" fill="url(#creamOuter)"/>
+            <path d="M-20 4 C-24 20, -4 28, 14 22 C26 16, 28 0, 16 -10 C6 0, -8 4, -20 4 Z" fill="url(#creamInner)"/>
+            <path d="M-14 -2 C-18 -14, -4 -22, 8 -18 C18 -14, 20 0, 10 8 C2 4, -6 2, -14 -2 Z" fill="url(#creamOuter)"/>
+            <path d="M-9 2 C-11 12, 0 16, 9 11 C15 6, 14 -4, 6 -8 C0 -2, -4 0, -9 2 Z" fill="url(#creamInner)"/>
+            <circle cx="0" cy="0" r="4.5" fill="#C4A676"/>
+            <circle cx="-1" cy="-1" r="2" fill="#8C6E42" opacity="0.6"/>
+          </g>
+        `,
+
+        // Wild chamomile blossom with slightly drooping, varied organic petals
+        chamomile: () => {
+          const angles = [-82, -54, -24, 6, 36, 68, 102, 134, 164, -158, -126];
+          const lengths = [23, 25, 22, 26, 24, 21, 24, 26, 23, 25, 22];
+          let petals = '';
+          angles.forEach((ang, idx) => {
+            const len = lengths[idx];
+            const curve = idx % 2 === 0 ? 3.5 : -3.2;
+            petals += `
+              <path d="M0 0 C${curve - 3.2} ${-len * 0.4}, ${curve - 2.6} ${-len * 0.88}, ${curve * 0.5} ${-len} C${curve + 2.8} ${-len * 0.88}, ${curve + 3.2} ${-len * 0.4}, 0 0 Z"
+                    fill="url(#chamomilePetal)"
+                    stroke="#7D7262"
+                    stroke-opacity="0.25"
+                    stroke-width="0.6"
+                    transform="rotate(${ang})"/>
+            `;
+          });
+          return `
+            <g>
+              ${petals}
+              <ellipse cx="0" cy="0" rx="7.5" ry="6.8" fill="url(#chamomileCenter)" stroke="#7A4F10" stroke-opacity="0.35" stroke-width="0.6"/>
+              <!-- Tiny botanical stippling on center disk -->
+              <circle cx="-2.5" cy="-2" r="0.7" fill="#FFF2C2" opacity="0.7"/>
+              <circle cx="1.8" cy="-2.5" r="0.6" fill="#FFF2C2" opacity="0.65"/>
+              <circle cx="-1.2" cy="1.5" r="0.65" fill="#704409" opacity="0.45"/>
+              <circle cx="2.6" cy="1.2" r="0.6" fill="#704409" opacity="0.4"/>
+            </g>
+          `;
+        }
+      };
+
+      // Curved organic stems from gathering point (210, 355) to bloom coordinates
+      function drawStem(x, y, bend, delay, width = 2.6, color = '#597057') {
+        const startX = 210 + (x - 210) * 0.08;
+        const startY = 395;
+        const ctrlX = (startX + x) * 0.5 + bend;
+        const ctrlY = (startY + y) * 0.52;
+        return `<path class="stem-draw" pathLength="1" d="M${startX} ${startY} Q${ctrlX} ${ctrlY} ${x} ${y}" stroke="${color}" stroke-width="${width}" style="animation-delay:${delay}s"/>`;
+      }
+
+      // Organic eucalyptus leaf with midrib vein
+      function drawEucalyptusLeaf(x, y, angle, scale, delay, fillId = 'sageLeaf') {
+        return `
+          <g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
+            <g class="leaf-unfurl" style="animation-delay:${delay}s">
+              <path d="M0 0 C10 -12, 34 -14, 48 0 C34 14, 10 12, 0 0 Z" fill="url(#${fillId})" stroke="#3E523F" stroke-opacity="0.28" stroke-width="0.7"/>
+              <path d="M2 0 Q24 -1.2 44 0" fill="none" stroke="#E8EFE6" stroke-opacity="0.38" stroke-width="0.85" stroke-linecap="round"/>
+            </g>
+          </g>
+        `;
+      }
+
+      // Sprig of eucalyptus with staggered leaves along a slender stem
+      function drawEucalyptusBranch(baseX, baseY, tipX, tipY, bend, delay, fillId = 'sageLeaf') {
+        const ctrlX = (baseX + tipX) * 0.5 + bend;
+        const ctrlY = (baseY + tipY) * 0.5;
+        let out = `<path class="stem-draw" pathLength="1" d="M${baseX} ${baseY} Q${ctrlX} ${ctrlY} ${tipX} ${tipY}" stroke="#657D64" stroke-width="2" style="animation-delay:${delay}s"/>`;
+
+        // Sample 5 points along quadratic curve for natural alternating leaves
+        const steps = [0.32, 0.48, 0.64, 0.80, 0.96];
+        steps.forEach((t, i) => {
+          const px = (1 - t) * (1 - t) * baseX + 2 * (1 - t) * t * ctrlX + t * t * tipX;
+          const py = (1 - t) * (1 - t) * baseY + 2 * (1 - t) * t * ctrlY + t * t * tipY;
+          const baseAngle = Math.atan2(tipY - baseY, tipX - baseX) * (180 / Math.PI);
+          const side = i % 2 === 0 ? -38 : 38;
+          const leafAngle = i === steps.length - 1 ? baseAngle : baseAngle + side;
+          const leafScale = 0.85 - i * 0.08;
+          out += drawEucalyptusLeaf(px, py, leafAngle, leafScale, delay + 0.25 + i * 0.08, fillId);
+        });
+        return out;
+      }
+
+      // Delicate waxflower / baby's breath sprig with tiny 5-petal florets
+      function drawWaxflowerSprig(x, y, bend, delay) {
+        const stemHtml = drawStem(x, y, bend, delay, 1.7, '#758A72');
+        const buds = [
+          { dx: 0, dy: -4, s: 1.0 },
+          { dx: -13, dy: -14, s: 0.85 },
+          { dx: 12, dy: -17, s: 0.9 },
+          { dx: -7, dy: -28, s: 0.78 },
+          { dx: 9, dy: -31, s: 0.75 },
+          { dx: -19, dy: -4, s: 0.72 }
+        ];
+
+        let florets = '';
+        buds.forEach((b, idx) => {
+          florets += `
+            <line x1="0" y1="6" x2="${b.dx}" y2="${b.dy}" stroke="#758A72" stroke-width="1.1" stroke-linecap="round"/>
+            <g transform="translate(${b.dx} ${b.dy}) scale(${b.s}) rotate(${idx * 27})">
+              <path d="M0 -5 C2 -5, 3 -2, 0 0 C3 -2, 5 -1, 5 1 C5 3, 2 3, 0 0 C2 3, 2 5, 0 5 C-2 5, -2 3, 0 0 C-2 3, -5 3, -5 1 C-5 -1, -3 -2, 0 0 C-3 -2, -2 -5, 0 -5 Z"
+                    fill="#FAF4EE" stroke="#B5838D" stroke-width="0.55"/>
+              <circle cx="0" cy="0" r="1.4" fill="#A65E6E"/>
+            </g>
+          `;
+        });
+
+        return `
+          ${stemHtml}
+          <g transform="translate(${x} ${y})">
+            <g class="unfurl" style="animation-delay:${delay + 0.45}s">
+              ${florets}
+            </g>
+          </g>
+        `;
+      }
+
+      // Artisanal kraft/linen wrap with soft folded collar, overlapping stems at base, and silk bow
+      const ARTISANAL_WRAP = `
+        <g class="paper-rise" style="animation-delay:0.25s">
+          <!-- Exposed cut botanical stems at the bottom of the wrap -->
+          <g stroke="#597057" stroke-linecap="round">
+            <path d="M204 445 L196 504" stroke-width="3.2"/>
+            <path d="M210 445 L211 510" stroke-width="3.6"/>
+            <path d="M216 445 L224 502" stroke-width="3"/>
+            <path d="M207 445 L203 498" stroke-width="2.4" stroke="#6E866C"/>
+            <path d="M213 445 L218 496" stroke-width="2.4" stroke="#4D634E"/>
+          </g>
+
+          <!-- Back collar of folded linen-kraft paper -->
+          <path d="M98 294 C140 274, 280 274, 322 294 L274 446 L146 446 Z"
+                fill="url(#kraftBack)" filter="url(#kraftTexture)" stroke="#9C8870" stroke-opacity="0.35" stroke-width="0.9"/>
+
+          <!-- Left folded paper sheet -->
+          <path d="M84 308 C126 344, 188 352, 232 336 L202 462 C154 446, 108 386, 84 308 Z"
+                fill="url(#kraftLeft)" filter="url(#kraftTexture)" stroke="#9C8870" stroke-opacity="0.4" stroke-width="0.9"/>
+
+          <!-- Right overlapping folded paper sheet -->
+          <path d="M336 308 C294 344, 232 352, 188 336 L218 462 C266 446, 312 386, 336 308 Z"
+                fill="url(#kraftRight)" filter="url(#kraftTexture)" stroke="#9C8870" stroke-opacity="0.4" stroke-width="0.9"/>
+
+          <!-- Subtle paper crease lines for tactile depth -->
+          <path d="M126 340 L176 442 M294 340 L244 442 M210 344 L210 458"
+                fill="none" stroke="#8C775E" stroke-opacity="0.24" stroke-width="1"/>
+
+          <!-- Soft silk ribbon band wrapped around waist -->
+          <path d="M156 414 Q210 428 264 414 L261 428 Q210 442 159 428 Z"
+                fill="url(#silkRibbon)" stroke="#6B2936" stroke-opacity="0.3" stroke-width="0.7"/>
+
+          <!-- Asymmetrical hand-tied silk bow & trailing ribbon tails -->
+          <g transform="translate(210 426)">
+            <!-- Trailing tails -->
+            <path d="M-4 4 C-14 26, -24 54, -34 78 L-24 74 L-18 82 C-10 56, -4 28, 0 6 Z"
+                  fill="url(#silkRibbon)" stroke="#6B2936" stroke-opacity="0.25" stroke-width="0.6"/>
+            <path d="M4 4 C16 28, 28 56, 38 82 L29 76 L22 84 C14 58, 6 30, 0 6 Z"
+                  fill="url(#silkRibbon)" stroke="#6B2936" stroke-opacity="0.25" stroke-width="0.6"/>
+
+            <!-- Left & right soft loops -->
+            <path d="M-3 0 C-26 -18, -48 -6, -40 12 C-33 26, -12 14, -3 2 Z"
+                  fill="url(#silkRibbon)" stroke="#6B2936" stroke-opacity="0.3" stroke-width="0.7"/>
+            <path d="M3 0 C26 -16, 46 -4, 38 14 C31 27, 11 14, 3 2 Z"
+                  fill="url(#silkRibbon)" stroke="#6B2936" stroke-opacity="0.3" stroke-width="0.7"/>
+
+            <!-- Inner loop fold shadows -->
+            <path d="M-6 2 C-20 -4, -30 2, -26 8 M6 2 C20 -3, 29 3, 25 9"
+                  fill="none" stroke="#591E2A" stroke-opacity="0.35" stroke-width="0.9" stroke-linecap="round"/>
+
+            <!-- Center silk knot -->
+            <rect x="-7" y="-5" width="14" height="11" rx="4.5"
+                  fill="#9E4758" stroke="#6B2936" stroke-opacity="0.35" stroke-width="0.7"/>
+          </g>
+        </g>
+      `;
+
+      // Curated composition of foliage, filler sprigs, and focal blooms
+      function buildBouquet() {
+        let svg = DEFS;
+
+        // 1. Background eucalyptus branches framing the bouquet organically
+        svg += drawEucalyptusBranch(202, 360, 96, 175, -24, 0.1, 'oliveLeaf');
+        svg += drawEucalyptusBranch(218, 360, 324, 182, 24, 0.15, 'sageLeaf');
+        svg += drawEucalyptusBranch(206, 355, 148, 92, -16, 0.2, 'sageLeaf');
+        svg += drawEucalyptusBranch(214, 355, 274, 98, 18, 0.25, 'oliveLeaf');
+        svg += drawEucalyptusBranch(195, 365, 76, 268, -18, 0.3, 'sageLeaf');
+        svg += drawEucalyptusBranch(225, 365, 344, 272, 18, 0.35, 'oliveLeaf');
+
+        // 2. Delicate waxflower sprigs peeking through the canopy
+        svg += drawWaxflowerSprig(118, 134, -14, 0.45);
+        svg += drawWaxflowerSprig(298, 138, 16, 0.52);
+        svg += drawWaxflowerSprig(212, 76, -6, 0.58);
+        svg += drawWaxflowerSprig(68, 226, -18, 0.64);
+        svg += drawWaxflowerSprig(350, 232, 18, 0.70);
+
+        // 3. Focal blooms: [type, x, y, scale, rotation, stemBend, delay]
+        const flowers = [
+          ['gardenRose', 206, 152, 1.06, -6, -8, 0.75],
+          ['coralRanunculus', 132, 198, 0.96, -18, -16, 0.88],
+          ['creamRanunculus', 284, 194, 0.98, 14, 16, 0.98],
+          ['gardenRose', 164, 266, 0.94, 12, -10, 1.08],
+          ['coralRanunculus', 256, 268, 0.92, -10, 12, 1.18],
+          ['creamRanunculus', 210, 218, 0.88, 6, 4, 1.26],
+          ['chamomile', 92, 278, 0.86, -14, -20, 1.34],
+          ['chamomile', 328, 276, 0.86, 16, 20, 1.40],
+          ['chamomile', 164, 114, 0.74, -8, -10, 1.46],
+          ['chamomile', 256, 118, 0.76, 12, 10, 1.52]
+        ];
+
+        flowers.forEach(([type, x, y, scale, rot, bend, delay]) => {
+          svg += drawStem(x, y, bend, delay - 0.45);
+          svg += `
+            <g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+              <g class="unfurl" style="animation-delay:${delay}s">
+                ${BLOOMS[type]()}
+              </g>
+            </g>
+          `;
+        });
+
+        // 4. Foreground artisanal paper wrap & silk bow
+        svg += ARTISANAL_WRAP;
+        return svg;
+      }
+
+      const intro = document.getElementById('intro');
+      const goBtn = document.getElementById('go');
+      const stage = document.getElementById('stage');
+      const art = document.getElementById('art');
+      const msg = document.getElementById('msg');
+      const againBtn = document.getElementById('again');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let revealTimer = null;
+
+      function playBouquet() {
+        clearTimeout(revealTimer);
+        intro.classList.add('gone');
+
+        art.innerHTML = buildBouquet();
+        stage.classList.add('on');
+
+        msg.classList.remove('show');
+        againBtn.classList.remove('show');
+        againBtn.hidden = true;
+
+        const revealDelay = prefersReducedMotion ? 0 : 2350;
+        revealTimer = setTimeout(() => {
+          msg.classList.add('show');
+          againBtn.hidden = false;
+          requestAnimationFrame(() => {
+            againBtn.classList.add('show');
+          });
+        }, revealDelay);
+      }
+
+      goBtn.addEventListener('click', playBouquet);
+      againBtn.addEventListener('click', playBouquet);
+    })();
+  </script>
+</body>
+</html>
